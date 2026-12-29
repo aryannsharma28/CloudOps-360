@@ -1,4 +1,4 @@
-name: CloudOps 360 CI
+﻿name: CloudOps 360 CI
 
 on:
   push:
@@ -34,6 +34,27 @@ jobs:
           curl -fsS -H 'Content-Type: application/json' -d '{"product_id":2,"quantity":2}' http://127.0.0.1:8080/api/orders
           curl -fsS http://127.0.0.1:8080/api/orders
 
+      - name: Tag images for scanning
+        run: |
+          docker tag "$(docker compose images -q product)" cloudops-api:ci
+          docker tag "$(docker compose images -q nginx)" cloudops-nginx:ci
+      - name: Scan API container
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: cloudops-api:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan frontend container
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: cloudops-nginx:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
       - name: Clean up
         if: always()
         run: |
