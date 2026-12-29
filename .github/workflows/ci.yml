@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   test-and-build:
@@ -55,7 +56,18 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           skip-setup-trivy: true
+      - name: Publish scanned images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag cloudops-api:ci "ghcr.io/aryannsharma28/cloudops-360-api:$GITHUB_SHA"
+          docker tag cloudops-nginx:ci "ghcr.io/aryannsharma28/cloudops-360-nginx:$GITHUB_SHA"
+          docker push "ghcr.io/aryannsharma28/cloudops-360-api:$GITHUB_SHA"
+          docker push "ghcr.io/aryannsharma28/cloudops-360-nginx:$GITHUB_SHA"
       - name: Clean up
         if: always()
         run: |
           if [ -f .env ]; then docker compose down; fi
+
